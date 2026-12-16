@@ -268,16 +268,28 @@ function FormShell({ title, intro, children }) {
     </div>
   );
 }
-function CaseDesk() {
+function CaseDeskRoute() {
   const { id } = useParams();
+  return <CaseDesk key={id} id={id} />;
+}
+
+function CaseDesk({ id }) {
   const nav = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const load = () =>
+  const [revision, setRevision] = useState(0);
+  const load = () => setRevision((value) => value + 1);
+  useEffect(() => {
+    let active = true;
     api(`/api/cases/${id}`)
-      .then((x) => setData(x.case))
-      .catch((e) => setError(e.message));
-  useEffect(load, [id]);
+      .then((result) => {
+        if (active) setData(result.case);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      });
+    return () => { active = false; };
+  }, [id, revision]);
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="loading">Loading case...</p>;
   const mutate = async (path, options) => {
@@ -695,7 +707,7 @@ function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/new" element={<NewCase />} />
         <Route path="/archive" element={<Archive />} />
-        <Route path="/cases/:id" element={<CaseDesk />} />
+        <Route path="/cases/:id" element={<CaseDeskRoute />} />
       </Routes>
     </Layout>
   );
