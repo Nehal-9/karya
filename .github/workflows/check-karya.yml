@@ -18,7 +18,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm ci
-        working-directory: frontend
+      - name: Check startup through the Windows launcher
+        shell: pwsh
+        run: |
+          $launcher = Join-Path $PWD 'start-karya.ps1'
+          $servers = @('backend', 'frontend') | ForEach-Object {
+            Start-Job -ArgumentList $launcher, $_ -ScriptBlock {
+              param($path, $component)
+              & $path $component -Setup
+            }
+          }
+
+          try {
+            foreach ($url in @('http://127.0.0.1:8000/api/dashboard', 'http://127.0.0.1:5000/')) {
+              $timer = [Diagnostics.Stopwatch]::StartNew()
+              while ($true) {
+                if ($servers.State -contains 'Failed' -or $servers.State -contains 'Completed') {
+                  throw 'A Karya server exited before the startup check completed.'
+                }
+                try {
+                  $result = Invoke-WebRequest -Uri $url -TimeoutSec 3
+                  if ($result.StatusCode -eq 200) { break }
+                } catch {
+                  if ($timer.Elapsed.TotalSeconds -ge 90) { throw }
+                }
+                if ($timer.Elapsed.TotalSeconds -ge 90) { throw "Timed out waiting for $url." }
+                Start-Sleep -Seconds 2
+              }
+              Write-Output "HTTP 200 from $url"
+            }
+          } finally {
+            $servers | Stop-Job
+            $servers | Receive-Job -ErrorAction Continue
+            $servers | Remove-Job
+          }
       - run: npm run build
         working-directory: frontend

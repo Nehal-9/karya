@@ -17,24 +17,21 @@ Karya is an informational tool for organizing cases and planning next steps. Ver
 
 Requires Python 3.10+ and Node.js 20+. The backend uses FastAPI, SQLAlchemy, SQLite, and Alembic. The frontend uses React and Vite.
 
-In PowerShell, start the backend from the repository root:
+On Windows, open PowerShell in the repository root. Install dependencies and start the backend:
 
 ```powershell
-Set-Location backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:DATABASE_URL = 'sqlite:///./karya.db'
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-karya.ps1 backend -Setup
 ```
 
-In a second terminal at the repository root, start the frontend:
+Keep that window open and run the frontend in a second PowerShell window at the same path:
 
 ```powershell
-Set-Location frontend
-npm ci
-npm run dev -- --host 127.0.0.1 --port 5000
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-karya.ps1 frontend -Setup
 ```
+
+Use `-Setup` on the first run or after a dependency change. For later starts, omit it. The launcher applies database migrations on startup and keeps case data in `backend/karya.db`. On Windows it calls Python and Node directly, which avoids issues with the virtual environment launcher and `npm.cmd`.
+
+Check the [dashboard API](http://127.0.0.1:8000/api/dashboard) for a JSON response. Keep both PowerShell windows open while using the app.
 
 Open [Karya locally](http://127.0.0.1:5000). The API reference is available at [FastAPI Docs](http://127.0.0.1:8000/docs). For macOS and Linux, see [README-VIBECODE.md](README-VIBECODE.md).
 
